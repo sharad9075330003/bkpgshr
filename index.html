@@ -903,7 +903,7 @@
     }).join('');
 
     document.getElementById('coverStaffSelect').innerHTML =
-      `<option value="None|None">-- कोणीही नाही (थेट पाठवा) --</option>` +
+      `<option value="None|None">-- Select--</option>` +
       opts.map(o => {
         if (o.bookedBy) {
           return `<option value="" disabled>🔒 ${o.name} (${o.branch}) — Already ${o.bookedStatus} (${o.bookedBy})</option>`;
