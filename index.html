@@ -244,12 +244,22 @@
     <div class="card" id="staffGrievList"></div>
   </div>
 
-   <div id="stTabDuties" class="hidden">
+     <div id="stTabProfile" class="hidden">
+    <div class="card" style="text-align:center;">
+      <div id="profInfo"></div>
+      <hr style="border:none; border-top:1px solid #e2e8f0; margin:12px 0;">
+      <input type="date" id="profDob" style="margin-bottom:8px;"><input type="password" id="profNewPin" placeholder="नवीन PIN" style="margin-bottom:10px;">
+      <button type="button" style="width:100%;" onclick="saveProfile()">प्रोफाइल सेव्ह करा</button>
+    </div>
+  </div>
+
+  <div id="stTabDuties" class="hidden">
     <div class="card">
       <h3>माझ्या Backup ड्युटी (कोणाच्या जागी यायचे आहे)</h3>
       <div id="myBackupDutiesList"></div>
     </div>
   </div>
+
 
 
     <div class="bottom-nav">
