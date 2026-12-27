@@ -660,10 +660,17 @@
       for (let i = 0; i < firstDay; i++) ch += `<div></div>`;
       for (let d = 1; d <= res.monthData.daysInMonth; d++) {
         const dIso = `${res.monthData.month}-${String(d).padStart(2,'0')}`;
+        const isFuture = dIso > isoDate;
         const c = r.days[d] || '';
         const cls = c === '1' ? 'cal-green' : (c === '50'||c==='70'||c==='100' ? 'cal-yellow' : (c==='W' ? 'cal-blue' : (c==='0'||c==='200' ? 'cal-red' : '')));
-        ch += `<div class="cal-day ${cls} ${dIso===isoDate?'cal-today':''}" onclick="openDayLog(${d},'${dIso}')">${d}</div>`;
+        if (isFuture) {
+          ch += `<div class="cal-day" style="opacity:0.4; cursor:not-allowed; background:#f1f5f9;">${d}</div>`;
+        } else {
+          ch += `<div class="cal-day ${cls} ${dIso===isoDate?'cal-today':''}" onclick="openDayLog(${d},'${dIso}')">${d}</div>`;
+        }
       }
+
+      
       document.getElementById('staffCalGrid').innerHTML = ch;
     }
 
