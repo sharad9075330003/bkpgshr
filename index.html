@@ -181,7 +181,7 @@
           <small style="font-weight:700; color:#9a3412; display:block; margin-bottom:4px;">Staff मधील इतर कोणामुळे उशीर झाला आहे का ? (तसे असल्यास फक्त एकाच जणाला दंड):</small>
           <select id="carBlameSelect"><option value="None|None">-- मी स्वतः आलो / नाही --</option></select>
         </div>
-        <button type="button" id="uploadSelfieBtn" class="hidden" style="width:100%;" onclick="compressAndUploadSelfie('IN')">हजेरी अपलोड करा</button>
+        <button type="button" id="uploadSelfieBtn" class="hidden" style="width:100%;" onclick="compressAndUploadSelfie('IN')">Attendance अपलोड करा</button>
       </div>
       <div id="selfieDoneBox" class="hidden status-tile tile-approved" style="font-weight:700;"></div>
 
@@ -199,7 +199,7 @@
           <select id="permWitness"></select>
           <input type="text" id="permReason" placeholder="रिमार्क / कारण (Optional)">
         </div>
-        <button type="button" class="sec" style="width:100%;" onclick="submitPhotoPerm()">फोटो परमिशन विनंती पाठवा</button>
+        <button type="button" class="sec" style="width:100%;" onclick="submitPhotoPerm()">फोटो Permission Request पाठवा</button>
         <div id="myPermStatusBox" style="margin-top:6px; font-size:12px; font-weight:700; color:#b45309;"></div>
       </div>
     </div>
@@ -212,7 +212,7 @@
 
   <div id="stTabLeave" class="hidden">
     <div class="card">
-      <h3>सुट्टीची विनंती</h3>
+      <h3>सुट्टीची Request</h3>
       <div id="leaveWarningBox" class="status-tile hidden"></div>
       <div class="form-grid">
         <div><small>From Date:</small><input type="date" id="reqFromDate" onchange="onLeaveDateChange()"></div>
@@ -230,7 +230,7 @@
 
   <div id="stTabReport" class="hidden">
     <div class="card">
-      <h3>माझे हजेरी कॅलेंडर</h3>
+      <h3>माझे Attendance कॅलेंडर</h3>
       <div id="staffSummary"></div>
       <div id="staffCalGrid" class="cal-grid"></div>
       <div class="legend">
@@ -290,7 +290,7 @@
   <div id="mgrTabBoard">
     <div class="card"><h3>आज आणि उद्याचा ब्रँच स्टाफ</h3><div id="mgrBoardTable"></div></div>
     <div id="mgrWeekOffCard" class="card hidden"><h3>आज Week Off असलेले स्टाफ (निर्णय घ्या)</h3><div id="mgrWeekOffBox"></div></div>
-    <div id="mgrTickCard" class="card hidden"><h3>दैनिक हजेरी (ब्रांच निवडा)</h3><div id="mgrTickBox"></div></div>
+    <div id="mgrTickCard" class="card hidden"><h3>दैनिक Attendance (ब्रांच निवडा)</h3><div id="mgrTickBox"></div></div>
   </div>
 
   <div id="mgrTabPhotos" class="hidden">
@@ -304,28 +304,28 @@
 
   <div id="mgrTabApprovals" class="hidden">
     <div style="display:flex; gap:8px; margin-bottom:10px;">
-      <button type="button" id="btnMgrSubLeave" style="flex:1;" onclick="switchMgrApprSub('leave')">सुट्टी मंजुरी</button>
-      <button type="button" id="btnMgrSubPhoto" class="sec" style="flex:1;" onclick="switchMgrApprSub('photo')">फोटो मंजुरी</button>
+      <button type="button" id="btnMgrSubLeave" style="flex:1;" onclick="switchMgrApprSub('leave')">सुट्टी Approval</button>
+      <button type="button" id="btnMgrSubPhoto" class="sec" style="flex:1;" onclick="switchMgrApprSub('photo')">फोटो Approval</button>
     </div>
     <div id="mgrSubLeaveBox">
       <div class="card"><h3>कार / बाईक लेट तक्रार (Rejected)</h3><div id="mgrCarList"></div></div>
-      <div class="card"><h3>लवकर Check-out परवानगी</h3><div id="mgrEarlyOutList"></div></div>
-      <div class="card"><h3>सुट्टी मंजुरी (HR)</h3><div id="mgrLeaveList"></div></div>
+      <div class="card"><h3>लवकर Check-out Permission</h3><div id="mgrEarlyOutList"></div></div>
+      <div class="card"><h3>सुट्टी Approval (HR)</h3><div id="mgrLeaveList"></div></div>
     </div>
     <div id="mgrSubPhotoBox" class="hidden">
-      <div class="card"><h3>फोटो विसरला मंजुरी (Witness + HR)</h3><div id="mgrPermList"></div></div>
+      <div class="card"><h3>फोटो विसरला Approval (Witness + HR)</h3><div id="mgrPermList"></div></div>
     </div>
   </div>
 
   <div id="mgrTabFine" class="hidden">
-    <div class="card"><h3>मासिक हजेरी व दंड रिपोर्ट</h3><div class="grid-wrap" id="mgrFineSum"></div></div>
+    <div class="card"><h3>मासिक Attendance व दंड रिपोर्ट</h3><div class="grid-wrap" id="mgrFineSum"></div></div>
     <div class="card"><h3>स्टाफ 'उशीर होईल' History</h3><div class="grid-wrap" id="mgrLateHistoryBox"></div></div>
   </div>
 
   <div class="bottom-nav">
     <button type="button" class="nav-btn active" data-tab="mgrTabBoard" onclick="showMgrTab('mgrTabBoard',this)">📋<span>बोर्ड</span></button>
     <button type="button" class="nav-btn" data-tab="mgrTabPhotos" onclick="showMgrTab('mgrTabPhotos',this)">📸<span>फोटो</span></button>
-    <button type="button" class="nav-btn" data-tab="mgrTabApprovals" onclick="showMgrTab('mgrTabApprovals',this)">✅<span>मंजुरी</span></button>
+    <button type="button" class="nav-btn" data-tab="mgrTabApprovals" onclick="showMgrTab('mgrTabApprovals',this)">✅<span>Approval</span></button>
     <button type="button" class="nav-btn" data-tab="mgrTabFine" onclick="showMgrTab('mgrTabFine',this)">📊<span>रिपोर्ट</span></button>
   </div>
 </div>
@@ -339,14 +339,14 @@
   </div>
   <div id="adTabLeaves" class="hidden">
     <div style="display:flex; gap:8px; margin-bottom:10px;">
-      <button type="button" id="btnAdSubLeave" style="flex:1;" onclick="switchAdApprSub('leave')">सुट्टी मंजुरी</button>
-      <button type="button" id="btnAdSubPhoto" class="sec" style="flex:1;" onclick="switchAdApprSub('photo')">फोटो मंजुरी</button>
+      <button type="button" id="btnAdSubLeave" style="flex:1;" onclick="switchAdApprSub('leave')">सुट्टी Approval</button>
+      <button type="button" id="btnAdSubPhoto" class="sec" style="flex:1;" onclick="switchAdApprSub('photo')">फोटो Approval</button>
     </div>
-    <div id="adSubLeaveBox" class="card"><h3>फायनल सुट्टी मंजुरी</h3><div id="hrLeaveList"></div></div>
-    <div id="adSubPhotoBox" class="card hidden"><h3>फोटो परमिशन (Witness + HR)</h3><div id="adminPermList"></div></div>
+    <div id="adSubLeaveBox" class="card"><h3>फायनल सुट्टी Approval</h3><div id="hrLeaveList"></div></div>
+    <div id="adSubPhotoBox" class="card hidden"><h3>फोटो Permission (Witness + HR)</h3><div id="adminPermList"></div></div>
   </div>
   <div id="adTabEmp" class="hidden">
-    <div class="card"><h3>मासिक हजेरी व दंड रिपोर्ट</h3><div class="grid-wrap" id="adMonthReport"></div></div>
+    <div class="card"><h3>मासिक Attendance व दंड रिपोर्ट</h3><div class="grid-wrap" id="adMonthReport"></div></div>
     <div class="card">
       <h3>स्टाफ लिस्ट (Category S1 / S2 सेट करा)</h3>
       <div class="grid-wrap"><table class="sheet" id="empListTable"></table></div>
@@ -355,7 +355,7 @@
   <div class="bottom-nav">
     <button type="button" class="nav-btn active" data-tab="adTabGrid" onclick="showAdminTab('adTabGrid',this)">📋<span>बोर्ड</span></button>
     <button type="button" class="nav-btn" data-tab="adTabPhotos" onclick="showAdminTab('adTabPhotos',this)">📸<span>फोटो</span></button>
-    <button type="button" class="nav-btn" data-tab="adTabLeaves" onclick="showAdminTab('adTabLeaves',this)">✅<span>मंजुरी</span></button>
+    <button type="button" class="nav-btn" data-tab="adTabLeaves" onclick="showAdminTab('adTabLeaves',this)">✅<span>Approval</span></button>
     <button type="button" class="nav-btn" data-tab="adTabEmp" onclick="showAdminTab('adTabEmp',this)">📊<span>स्टाफ/रिपोर्ट</span></button>
   </div>
 </div>
@@ -685,27 +685,27 @@
   function renderManagerApprovals(res) {
     document.getElementById('mgrCarList').innerHTML = (res.carVerifies || []).map(c => `
       <div class="appr-card"><div class="appr-head"><span>${c.repName} → ${c.targetName}</span><span class="badge badge-red">₹${c.code}</span></div>
-      <div class="appr-meta">${c.date} (${c.time}) • ${c.targetName} ने नकार दिला आहे. अंतिम दंड कोणावर?</div>
+      <div class="appr-meta">${c.date} (${c.time}) • ${c.targetName} ने नकार दिला आहे. अंतिम दंड कोणाला ?</div>
       ${c.mgrDecision==='Pending' ? `<div class="appr-actions">
         <button type="button" class="danger" onclick="actCarMgr('${c.cId}','TARGET')">${c.targetName}</button>
         <button type="button" class="sec" onclick="actCarMgr('${c.cId}','REPORTER')">${c.repName}</button>
         <button type="button" class="ok" onclick="actCarMgr('${c.cId}','NONE')">कोणालाही नाही</button>
-      </div>` : `<small>निर्णय: ${c.mgrDecision}</small>`}</div>`).join('') || 'विनंती नाही.';
+      </div>` : `<small>निर्णय: ${c.mgrDecision}</small>`}</div>`).join('') || 'Request नाही.';
 
     document.getElementById('mgrEarlyOutList').innerHTML = (res.earlyOuts || []).map(eo => `
       <div class="appr-card"><div class="appr-head"><span>${eo.name}</span><span class="badge badge-yellow">${eo.status}</span></div>
       <div class="appr-meta">${eo.date} • कारण: ${eo.reason}</div>
-      ${eo.status==='Pending' ? `<div class="appr-actions"><button type="button" class="ok" onclick="actEarly('${eo.eId}','Approved')">Approve</button><button type="button" class="danger" onclick="actEarly('${eo.eId}','Rejected')">Reject</button></div>` : ''}</div>`).join('') || 'विनंती नाही.';
+      ${eo.status==='Pending' ? `<div class="appr-actions"><button type="button" class="ok" onclick="actEarly('${eo.eId}','Approved')">Approve</button><button type="button" class="danger" onclick="actEarly('${eo.eId}','Rejected')">Reject</button></div>` : ''}</div>`).join('') || 'Request नाही.';
 
     document.getElementById('mgrLeaveList').innerHTML = (res.leaves || []).map(l => `
       <div class="appr-card"><div class="appr-head"><span>${l.name}</span><span class="badge badge-yellow">${l.managerStatus}</span></div>
       <div class="appr-meta">${l.fromDate} • ${l.reason}${l.swapWorkDates ? `<br>Swap WO: ${l.swapWorkDates}` : ''}${l.coverStaff && l.coverStaff !== 'None' ? `<br>Backup: ${l.coverStaff} (${l.coverStatus})` : ''}</div>
-      ${l.managerStatus==='Pending' ? `<div class="appr-actions"><button type="button" class="ok" onclick="actLeave('${l.reqId}','Manager','Approved')">Approve</button><button type="button" class="danger" onclick="actLeave('${l.reqId}','Manager','Rejected')">Reject</button></div>` : ''}</div>`).join('') || 'विनंती नाही.';
+      ${l.managerStatus==='Pending' ? `<div class="appr-actions"><button type="button" class="ok" onclick="actLeave('${l.reqId}','Manager','Approved')">Approve</button><button type="button" class="danger" onclick="actLeave('${l.reqId}','Manager','Rejected')">Reject</button></div>` : ''}</div>`).join('') || 'Request नाही.';
 
     document.getElementById('mgrPermList').innerHTML = (res.perms || []).map(p => `
       <div class="appr-card"><div class="appr-head"><span>${p.name}</span><span class="badge ${p.status==='Approved'?'badge-green':(p.status==='Rejected'?'badge-red':'badge-yellow')}">${p.status}</span></div>
       <div class="appr-meta">${p.date} • Witness: <b>${p.witnessName}</b> (${p.witnessReply})${p.reason ? `<br>कारण: ${p.reason}` : ''}</div>
-      ${p.status==='Pending' ? `<div class="appr-actions"><button type="button" class="ok" onclick="actPerm('${p.permId}','Approved')">Approve</button><button type="button" class="danger" onclick="actPerm('${p.permId}','Rejected')">Reject</button></div>` : ''}</div>`).join('') || 'विनंती नाही.';
+      ${p.status==='Pending' ? `<div class="appr-actions"><button type="button" class="ok" onclick="actPerm('${p.permId}','Approved')">Approve</button><button type="button" class="danger" onclick="actPerm('${p.permId}','Rejected')">Reject</button></div>` : ''}</div>`).join('') || 'Request नाही.';
   }
 
   function renderBranchNotices(notices) {
@@ -777,7 +777,7 @@
       }
       if (res.todayPerm && !hasApprovedPerm) {
         document.getElementById('myPermStatusBox').innerText =
-          `फोटो परमिशन स्टेटस: ${res.todayPerm.status} (Witness: ${res.todayPerm.witnessName} - ${res.todayPerm.witnessReply})`;
+          `फोटो Permission स्टेटस: ${res.todayPerm.status} (Witness: ${res.todayPerm.witnessName} - ${res.todayPerm.witnessReply})`;
       } else {
         document.getElementById('myPermStatusBox').innerText = '';
       }
@@ -902,7 +902,7 @@
     if (hr < 20 && !(cache?.myEarlyOut && cache.myEarlyOut.status === 'Approved')) {
       const reason = prompt('रात्री ८:०० च्या आधी Check-out साठी कारण लिहा (HR Approval साठी):');
       if (!reason || !reason.trim()) return;
-      const r = await apiCall({ action:'submitEarlyOut', empId:currentUser.empId, name:currentUser.name, branch:currentUser.branch, reason:reason.trim() }, 'HR कडे परवानगी पाठवत आहे...');
+      const r = await apiCall({ action:'submitEarlyOut', empId:currentUser.empId, name:currentUser.name, branch:currentUser.branch, reason:reason.trim() }, 'HR कडे Permission पाठवत आहे...');
       alert(r.message); initAfterLogin(true);
       return;
     }
@@ -1079,11 +1079,11 @@
         let mob = (covEmp && covEmp.mobile) ? String(covEmp.mobile).replace(/\D/g, '') : '';
         if (mob.length === 10) mob = '91' + mob;
         const appLink = `${baseUrl}?tab=stTabHome`;
-        const waText = `*सुट्टी कव्हर विनंती (Backup Request)*\n${currentUser.name} ला दि. ${f}${t !== f ? ' ते ' + t : ''} रोजी सुट्टी पाहिजे आहे.\nकारण: ${reason}\n\nत्याच्या जागी तुम्हाला यायला सांगितले आहे. कृपया खालील लिंकवरून 'हो' किंवा 'नाही' कळवा:\n${appLink}`;
+        const waText = `*सुट्टी कव्हर Request (Backup Request)*\n${currentUser.name} ला दि. ${f}${t !== f ? ' ते ' + t : ''} रोजी सुट्टी पाहिजे आहे.\nकारण: ${reason}\n\nत्याच्या जागी तुम्हाला यायला सांगितले आहे. कृपया खालील लिंकवरून 'हो' किंवा 'नाही' कळवा:\n${appLink}`;
         window.open(`https://wa.me/${mob}?text=` + encodeURIComponent(waText), '_blank');
       } else {
         const appLink = `${baseUrl}?tab=mgrTabApprovals`;
-        const waText = `*नवीन सुट्टीची विनंती (Leave Request)*\nनाव: ${currentUser.name} (${currentUser.branch})\nतारीख: ${f}${t !== f ? ' ते ' + t : ''}\nकारण: ${reason}\n\nमंजुरीसाठी येथे क्लिक करा:\n${appLink}`;
+        const waText = `*नवीन सुट्टीची Request (Leave Request)*\nनाव: ${currentUser.name} (${currentUser.branch})\nतारीख: ${f}${t !== f ? ' ते ' + t : ''}\nकारण: ${reason}\n\nApprovalसाठी येथे क्लिक करा:\n${appLink}`;
         window.open('https://wa.me/918087553421?text=' + encodeURIComponent(waText), '_blank');
       }
     }
@@ -1100,7 +1100,7 @@
       const statusTxt = reply === 'Yes'
         ? `मी यायला *तयार आहे (Approve)* ✅`
         : `मी येऊ शकत *नाही (Reject)* ❌`;
-      const waText = `*सुट्टी कव्हर उत्तर (HR साठी)*\n${reqName} (${reqBranch}) ला दि. ${fDate} रोजी सुट्टी पाहिजे आहे आणि त्याच्या जागी मला (${currentUser.name}) यायला सांगितले आहे.\n\nमाझे उत्तर: ${statusTxt}\n\nमंजुरीसाठी येथे क्लिक करा:\n${appLink}`;
+      const waText = `*सुट्टी कव्हर उत्तर (HR साठी)*\n${reqName} (${reqBranch}) ला दि. ${fDate} रोजी सुट्टी पाहिजे आहे आणि त्याच्या जागी मला (${currentUser.name}) यायला सांगितले आहे.\n\nमाझे उत्तर: ${statusTxt}\n\nApprovalसाठी येथे क्लिक करा:\n${appLink}`;
       window.open('https://wa.me/918087553421?text=' + encodeURIComponent(waText), '_blank');
     }
     document.getElementById('tile_' + reqId)?.remove();
@@ -1141,7 +1141,7 @@
       let mob = (covEmp && covEmp.mobile) ? String(covEmp.mobile).replace(/\D/g, '') : '';
       if (mob.length === 10) mob = '91' + mob;
       const appLink = `${window.location.origin + window.location.pathname}?tab=stTabHome`;
-      const waText = `*फोटो विसरला साक्षीदार विनंती*\n${currentUser.name} चा दि. ${d} रोजी Check-in सेल्फी राहिला आहे.\nकारण: ${rsn || '-'}\n\nकृपया खालील लिंकवरून 'हो' किंवा 'नाही' कळवा:\n${appLink}`;
+      const waText = `*फोटो विसरला : Witness Req *\n${currentUser.name} चा दि. ${d} रोजी Check-in सेल्फी राहिला आहे.\nकारण: ${rsn || '-'}\n\nकृपया खालील लिंकवरून 'हो' किंवा 'नाही' कळवा:\n${appLink}`;
       window.open(`https://wa.me/${mob}?text=` + encodeURIComponent(waText), '_blank');
     }
     initAfterLogin(true);
@@ -1153,7 +1153,7 @@
     if (r.success) {
       const appLink = `${window.location.origin + window.location.pathname}?tab=mgrTabApprovals`;
       const stTxt = reply === 'Yes' ? 'हो, तो वेळेवर आला होता ✅' : 'नाही ❌';
-      const waText = `*फोटो परमिशन साक्षीदार उत्तर (HR साठी)*\n${reqName} (${reqBranch}) — दि. ${dStr}\nसाक्षीदार: ${currentUser.name}\nउत्तर: ${stTxt}\n\nमंजुरीसाठी येथे क्लिक करा:\n${appLink}`;
+      const waText = `*फोटो Permission Witness उत्तर (HR साठी)*\n${reqName} (${reqBranch}) — दि. ${dStr}\nWitness: ${currentUser.name}\nउत्तर: ${stTxt}\n\nApproval साठी येथे क्लिक करा:\n${appLink}`;
       window.open('https://wa.me/918087553421?text=' + encodeURIComponent(waText), '_blank');
     }
     document.getElementById('perm_' + permId)?.remove();
