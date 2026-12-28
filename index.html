@@ -246,6 +246,10 @@
       <button type="button" class="sec" style="width:100%; margin-top:8px;" onclick="document.getElementById('staffOldPhotos').classList.toggle('hidden')">जुन्या तारखेचे फोटो पहा</button>
       <div id="staffOldPhotos" class="photo-grid hidden" style="margin-top:10px;"></div>
     </div>
+    <div class="card">
+      <h3>माझी 'उशीर होईल' History</h3>
+      <div class="grid-wrap" id="staffLateHistoryBox"></div>
+    </div>
   </div>
 
   <div id="stTabDuties" class="hidden">
@@ -313,7 +317,10 @@
     </div>
   </div>
 
-  <div id="mgrTabFine" class="hidden"><div class="card"><h3>मासिक हजेरी व दंड रिपोर्ट</h3><div class="grid-wrap" id="mgrFineSum"></div></div></div>
+  <div id="mgrTabFine" class="hidden">
+    <div class="card"><h3>मासिक हजेरी व दंड रिपोर्ट</h3><div class="grid-wrap" id="mgrFineSum"></div></div>
+    <div class="card"><h3>स्टाफ 'उशीर होईल' History</h3><div class="grid-wrap" id="mgrLateHistoryBox"></div></div>
+  </div>
 
   <div class="bottom-nav">
     <button type="button" class="nav-btn active" data-tab="mgrTabBoard" onclick="showMgrTab('mgrTabBoard',this)">📋<span>बोर्ड</span></button>
@@ -356,6 +363,7 @@
 <script>
   const API_URL = "https://script.google.com/macros/s/AKfycbwbqLECYKCnr6_lHZqneC9tr27L5Tgd1M4-eKHAds_LZPrixSnX01xleyaZeTkRWbJi/exec";
   let currentUser = null, cache = null, allEmployeesList = [], cameraClick = null, currentSelfieType = 'IN', branchGpsMap = {};
+  let pendingBgTasks = 0;
   const isoDate = new Date().toISOString().split('T')[0];
   const yesterdayIso = new Date(Date.now() - 86400000).toISOString().split('T')[0];
   const isoMonth = isoDate.slice(0, 7);
@@ -481,6 +489,24 @@
   }
   function doLogout() { localStorage.removeItem('gs_user_session'); location.reload(); }
 
+  function renderLateHistory(elId, lateLogs, isHR) {
+    const el = document.getElementById(elId);
+    if (!el) return;
+    if (!lateLogs || !lateLogs.length) {
+      el.innerHTML = '<div style="padding:10px;font-size:12px;color:#64748b;">या महिन्यात कोणताही उशीर निरोप नाही.</div>';
+      return;
+    }
+    const statusMap = {
+      'USED_FREE': '<span class="badge badge-green">Free वापरला</span>',
+      'SAVED': '<span class="badge badge-yellow">वेळेत आला (Free वाचला)</span>',
+      'YES': '<span class="badge badge-yellow">Free Pending</span>',
+      'NO': '<span class="badge badge-red">Paid / Limit पूर्ण</span>'
+    };
+    let h = `<table class="sheet"><thead><tr>${isHR ? '<th>नाव</th>' : ''}<th>तारीख</th><th>मेसेज वेळ</th><th>प्रकार</th><th>स्टेटस</th></tr></thead><tbody>`;
+    h += [...lateLogs].reverse().map(l => `<tr>${isHR ? `<td style="text-align:left;"><b>${l.name}</b></td>` : ''}<td>${l.date}</td><td>${l.time || '-'}</td><td>${l.type || '-'}</td><td>${statusMap[l.status] || l.status || '-'}</td></tr>`).join('');
+    el.innerHTML = h + `</tbody></table>`;
+  }
+
   function renderMonthlySheetReport(elId, monthData) {
     const el = document.getElementById(elId);
     if (!el || !monthData) return;
@@ -529,12 +555,14 @@
       renderMgrWeekOffs(res.pendingWeekOffs);
       renderManagerApprovals(res);
       renderMonthlySheetReport('mgrFineSum', res.monthData);
+      renderLateHistory('mgrLateHistoryBox', res.lateLogs, true);
       const urlTab = new URLSearchParams(window.location.search).get('tab');
       const t = urlTab || localStorage.getItem('gs_tab_Manager') || 'mgrTabBoard';
       showMgrTab(t, document.querySelector(`#managerView .nav-btn[data-tab="${t}"]`));
     } else {
       document.getElementById('staffView').classList.remove('hidden');
       setupStaffUI(res);
+      renderLateHistory('staffLateHistoryBox', res.lateLogs, false);
       const urlTab = new URLSearchParams(window.location.search).get('tab');
       const t = urlTab || localStorage.getItem('gs_tab_Staff') || 'stTabHome';
       showStaffTab(t, document.querySelector(`#staffView .nav-btn[data-tab="${t}"]`));
@@ -588,7 +616,6 @@
     }
   }
 
-  let pendingBgTasks = 0;
   function runBgRefreshWhenDone() {
     pendingBgTasks--;
     if (pendingBgTasks <= 0) {
@@ -705,12 +732,18 @@
     const nowMins = hr * 60 + new Date().getMinutes();
     const hasApprovedPerm = res.todayPerm && res.todayPerm.status === 'Approved';
 
-    if (res.myLateToday || res.myLateTom) {
+    if ((res.myLateToday && !inDone) || res.myLateTom) {
       document.getElementById('lateStatusBadge').classList.remove('hidden');
-      document.getElementById('lateStatusBadge').innerText = `⏰ तुम्ही ${res.myLateTom ? 'उद्या' : 'आज'} उशीर होईल असे सांगितले आहे.`;
+      document.getElementById('lateStatusBadge').innerText = `⏰ तुम्ही उशीर होईल असे सांगितले आहे.`;
       document.getElementById('lateCard').classList.add('hidden');
-    } else if ((inDone && hr < 17) || (hr >= 14 && hr < 17)) document.getElementById('lateCard').classList.add('hidden');
-    else { document.getElementById('lateCard').classList.remove('hidden'); document.getElementById('lateBtn').innerText = hr >= 17 ? 'उद्या उशीर होईल' : 'आज उशीर होईल'; }
+    } else if ((inDone && hr < 17) || (hr >= 14 && hr < 17)) {
+      document.getElementById('lateStatusBadge').classList.add('hidden');
+      document.getElementById('lateCard').classList.add('hidden');
+    } else {
+      document.getElementById('lateStatusBadge').classList.add('hidden');
+      document.getElementById('lateCard').classList.remove('hidden');
+      document.getElementById('lateBtn').innerText = hr >= 17 ? 'उद्या उशीर होईल' : 'आज उशीर होईल';
+    }
 
     if (inDone) {
       document.getElementById('selfieUploadBox').classList.add('hidden');
@@ -726,7 +759,6 @@
         ob.innerText = `✔ Check-out झाले! वेळ: ${res.todayCheckout.log.time}`;
       }
     } else {
-     
       const checkInBtn = document.getElementById('btnCheckInSelfie');
       const missedBox = document.getElementById('missedPhotoBox');
       if (hasApprovedPerm) {
@@ -749,8 +781,6 @@
       } else {
         document.getElementById('myPermStatusBox').innerText = '';
       }
-
-      
     }
 
     const peers = (res.activeEmps || []).filter(e => e.role === 'Staff' && e.empId !== currentUser.empId);
@@ -759,7 +789,6 @@
     document.getElementById('profDob').value = currentUser.dob || '';
     document.getElementById('profInfo').innerHTML = `<h3>${currentUser.name}</h3><p style="font-size:12px;color:#64748b;">Employee ID: <b>${currentUser.empId}</b><br>Role: <b>${getRoleBadgeText(currentUser)}</b> | Branch: <b>${currentUser.branch}</b></p>`;
 
-    // Incoming Requests (Backup Leave + Car/Bike Verify + Photo Witness)
     const incL = (res.leaves || []).filter(l => l.coverEmpId === currentUser.empId && l.coverStatus === 'Pending');
     const incC = (res.carVerifies || []).filter(c => c.targetEmpId === currentUser.empId && c.targetReply === 'Pending');
     const incP = (res.perms || []).filter(p => p.witnessEmpId === currentUser.empId && p.witnessReply === 'Pending' && p.status === 'Pending');
@@ -856,7 +885,6 @@
       <p><b>Check-in:</b> ${pIn ? `${pIn.time} (${pIn.gps})` : 'Pending'}</p>
       <p><b>Check-out:</b> ${pOut ? `${pOut.time} (${pOut.gps})` : 'Pending'}</p>
       ${late ? `<p><b>उशीर निरोप:</b> ${late.type} (${late.time})</p>` : ''}
-
       <p><b>दंड:</b> ${fine ? `₹${fine.amount} (${fine.reason})` : '₹0'}</p>
       <p><b>रिमार्क/कारण:</b> ${rm}</p>
       <div class="photo-pair">
