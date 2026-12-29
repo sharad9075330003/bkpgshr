@@ -116,7 +116,6 @@
     table.sheet th, table.sheet td { border:1px solid #cbd5e1; padding:6px 7px; text-align:center; white-space:nowrap; }
     table.sheet thead th { background:#1e293b; color:#fff; }
 
-    /* First 6 columns frozen with solid background */
     table.freeze-tbl th:nth-child(1), table.freeze-tbl td:nth-child(1) { position:sticky; left:0; z-index:3; min-width:34px; background:#fff; }
     table.freeze-tbl th:nth-child(2), table.freeze-tbl td:nth-child(2) { position:sticky; left:34px; z-index:3; min-width:140px; text-align:left; background:#fff; }
     table.freeze-tbl th:nth-child(3), table.freeze-tbl td:nth-child(3) { position:sticky; left:174px; z-index:3; min-width:46px; background:#fff; }
@@ -203,7 +202,6 @@
   </div>
 </div>
 
-<!-- Birthday Banner (Only visible when someone has a birthday today) -->
 <div id="todayBdayBanner" class="hidden" style="max-width:1100px;margin:8px auto 0;padding:0 12px;">
   <div style="background:#fef3c7;border:1px solid #f59e0b;color:#92400e;padding:9px 14px;border-radius:14px;font-size:13px;font-weight:800;text-align:center;">
     🎉 आज <span id="todayBdayNames"></span> यांचा वाढदिवस आहे!
@@ -495,10 +493,17 @@
 <script>
   const API_URL = "https://script.google.com/macros/s/AKfycbwbqLECYKCnr6_lHZqneC9tr27L5Tgd1M4-eKHAds_LZPrixSnX01xleyaZeTkRWbJi/exec";
   let currentUser = null, cache = null, allEmployeesList = [], cameraClick = null, currentSelfieType = 'IN', branchGpsMap = {}, activeBranchFilter = 'All';
+  let reportsRendered = { mgr: false, ad: false }; // Lazy report loading flag
   const isoDate = new Date().toISOString().split('T')[0];
   const yesterdayIso = new Date(Date.now() - 86400000).toISOString().split('T')[0];
   const isoMonth = isoDate.slice(0, 7);
   ['reqFromDate','reqToDate','permDate'].forEach(id => { const e = document.getElementById(id); if (e) e.value = isoDate; });
+
+  // Photo thumbnail helper (=s250)
+  function thumbUrl(url) {
+    if (!url) return '';
+    return String(url).includes('lh3.googleusercontent.com/d/') && !String(url).includes('=') ? url + '=s250' : url;
+  }
 
   function fmtDate(iso) {
     if (!iso) return '-';
@@ -627,8 +632,22 @@
   }
 
   function showStaffTab(id, btn) { ['stTabHome','stTabLeave','stTabReport','stTabDuties','stTabGriev','stTabProfile'].forEach(t=>document.getElementById(t).classList.add('hidden')); document.getElementById(id).classList.remove('hidden'); document.querySelectorAll('#staffView .nav-btn').forEach(b=>b.classList.remove('active')); if(btn) btn.classList.add('active'); localStorage.setItem('gs_tab_Staff',id); }
-  function showMgrTab(id, btn) { ['mgrTabBoard','mgrTabPhotos','mgrTabApprovals','mgrTabFine'].forEach(t=>document.getElementById(t).classList.add('hidden')); document.getElementById(id).classList.remove('hidden'); document.querySelectorAll('#managerView .nav-btn').forEach(b=>b.classList.remove('active')); if(btn) btn.classList.add('active'); localStorage.setItem('gs_tab_Manager',id); }
-  function showAdminTab(id, btn) { ['adTabGrid','adTabPhotos','adTabLeaves','adTabEmp'].forEach(t=>document.getElementById(t).classList.add('hidden')); document.getElementById(id).classList.remove('hidden'); document.querySelectorAll('#adminView .nav-btn').forEach(b=>b.classList.remove('active')); if(btn) btn.classList.add('active'); localStorage.setItem('gs_tab_Admin',id); }
+  function showMgrTab(id, btn) {
+    ['mgrTabBoard','mgrTabPhotos','mgrTabApprovals','mgrTabFine'].forEach(t=>document.getElementById(t).classList.add('hidden'));
+    document.getElementById(id).classList.remove('hidden');
+    document.querySelectorAll('#managerView .nav-btn').forEach(b=>b.classList.remove('active'));
+    if(btn) btn.classList.add('active');
+    localStorage.setItem('gs_tab_Manager',id);
+    if (id === 'mgrTabFine' && cache && !reportsRendered.mgr) { renderAllReportsFor('mgr', cache); reportsRendered.mgr = true; }
+  }
+  function showAdminTab(id, btn) {
+    ['adTabGrid','adTabPhotos','adTabLeaves','adTabEmp'].forEach(t=>document.getElementById(t).classList.add('hidden'));
+    document.getElementById(id).classList.remove('hidden');
+    document.querySelectorAll('#adminView .nav-btn').forEach(b=>b.classList.remove('active'));
+    if(btn) btn.classList.add('active');
+    localStorage.setItem('gs_tab_Admin',id);
+    if (id === 'adTabEmp' && cache && !reportsRendered.ad) { renderAllReportsFor('ad', cache); renderEmpTable(); reportsRendered.ad = true; }
+  }
 
   function switchMgrApprSub(which) {
     document.getElementById('mgrSubLeaveBox').classList.toggle('hidden', which !== 'leave');
@@ -664,7 +683,7 @@
     if (!res.success) return document.getElementById('loginMsg').innerText = res.message;
     currentUser = res; localStorage.setItem('gs_user_session', JSON.stringify(res)); updateGreetingHeader(); initAfterLogin(false);
   }
-  function doLogout() { localStorage.removeItem('gs_user_session'); location.reload(); }
+  function doLogout() { localStorage.removeItem('gs_user_session'); localStorage.removeItem('gs_boot_cache'); location.reload(); }
 
   function renderKPIs(elId, board) {
     const el = document.getElementById(elId);
@@ -713,9 +732,7 @@
     if (lTbl) {
       lTbl.innerHTML = `<table class="sheet"><thead><tr><th>नाव</th><th>ब्रांच</th><th>तारीख</th><th>कारण</th><th>Swap WO</th><th>Backup</th><th>स्टेटस</th></tr></thead><tbody>` +
         ((res.leaves || []).map(l => {
-          const swapFormatted = l.swapWorkDates
-            ? String(l.swapWorkDates).split(',').map(s => fmtDateWithDay(s.trim())).join(', ')
-            : '-';
+          const swapFormatted = l.swapWorkDates ? String(l.swapWorkDates).split(',').map(s => fmtDateWithDay(s.trim())).join(', ') : '-';
           return `<tr><td><b>${l.name}</b></td><td>${l.branch}</td><td>${fmtDate(l.fromDate)}${l.toDate&&l.toDate!==l.fromDate?' → '+fmtDate(l.toDate):''}</td><td>${l.reason}</td><td>${swapFormatted}</td><td>${l.coverStaff&&l.coverStaff!=='None'?l.coverStaff:'-'}</td><td><b>${l.finalStatus}</b></td></tr>`;
         }).join('') || '<tr><td colspan="7">नोंद नाही</td></tr>') + `</tbody></table>`;
     }
@@ -759,20 +776,14 @@
     });
   }
 
-  async function initAfterLogin(silent = false) {
-    document.getElementById('loginView').classList.add('hidden');
-    const res = await apiCall({ action:'bootstrap', role:currentUser.role, branch:currentUser.branch, empId:currentUser.empId, monthStr:isoMonth }, silent ? '' : 'डेटा लोड होत आहे...');
-    if (!res.success) return;
+  function applyBootstrapData(res) {
     cache = res; allEmployeesList = res.employees || []; branchGpsMap = res.branchGps || {};
+    reportsRendered = { mgr: false, ad: false };
 
     const bBanner = document.getElementById('todayBdayBanner');
     if (bBanner) {
-      if (res.birthdays && res.birthdays.length) {
-        document.getElementById('todayBdayNames').innerText = res.birthdays.join(', ');
-        bBanner.classList.remove('hidden');
-      } else {
-        bBanner.classList.add('hidden');
-      }
+      if (res.birthdays && res.birthdays.length) { document.getElementById('todayBdayNames').innerText = res.birthdays.join(', '); bBanner.classList.remove('hidden'); }
+      else bBanner.classList.add('hidden');
     }
 
     if (currentUser.role === 'Admin') {
@@ -780,8 +791,7 @@
       renderKPIs('adKpiRow', res.dailyBoard);
       renderBoard('adBoardTable', res.dailyBoard);
       renderHRPhotoGrids('adInGrid', 'adOutGrid', null, res);
-      renderAdminLeaves(res.leaves); renderAdminPerms(res.perms); renderEmpTable();
-      renderAllReportsFor('ad', res);
+      renderAdminLeaves(res.leaves); renderAdminPerms(res.perms);
       updateApprBadges(res);
       const t = localStorage.getItem('gs_tab_Admin') || 'adTabGrid';
       showAdminTab(t, document.querySelector(`#adminView .nav-btn[data-tab="${t}"]`));
@@ -793,7 +803,6 @@
       renderMgrTicks(res.pendingTicks);
       renderMgrWeekOffs(res.pendingWeekOffs);
       renderManagerApprovals(res);
-      renderAllReportsFor('mgr', res);
       updateApprBadges(res);
       const urlTab = new URLSearchParams(window.location.search).get('tab');
       const t = urlTab || localStorage.getItem('gs_tab_Manager') || 'mgrTabBoard';
@@ -807,14 +816,34 @@
     }
   }
 
+  async function initAfterLogin(silent = false) {
+    document.getElementById('loginView').classList.add('hidden');
+    const cacheKey = `gs_boot_${currentUser.empId}_${isoMonth}`;
+
+    // 1. Instant Stale-While-Revalidate: show cached UI in 0.1s!
+    if (!silent) {
+      try {
+        const localStr = localStorage.getItem(cacheKey);
+        if (localStr) {
+          const localRes = JSON.parse(localStr);
+          if (localRes && localRes.success) { applyBootstrapData(localRes); silent = true; }
+        }
+      } catch (e) {}
+    }
+
+    // 2. Fetch fresh data in background (no blocking spinner if cached)
+    const res = await apiCall({ action:'bootstrap', role:currentUser.role, branch:currentUser.branch, empId:currentUser.empId, monthStr:isoMonth }, silent ? '' : 'डेटा लोड होत आहे...');
+    if (!res.success) return;
+    try { localStorage.setItem(cacheKey, JSON.stringify(res)); } catch (e) {}
+    applyBootstrapData(res);
+  }
+
   function renderBoard(elId, board) {
     const filtered = (board || []).filter(b => activeBranchFilter === 'All' || b.branch === activeBranchFilter);
     const mgmt = filtered.filter(b => b.isManagement);
     const staff = filtered.filter(b => !b.isManagement);
-
     const grouped = {};
     staff.forEach(b => { const br = String(b.branch || 'Other').trim(); if (!grouped[br]) grouped[br] = []; grouped[br].push(b); });
-
     const badgeCls = c => c === 'green' ? 'cb-green' : (c === 'orange' ? 'cb-orange' : (c === 'yellow' ? 'cb-yellow' : (c === 'blue' ? 'cb-blue' : 'cb-red')));
     const renderRows = list => list.map(b => `
       <div class="staff-compact-row">
@@ -824,13 +853,11 @@
           <span class="c-badge ${badgeCls(b.tomorrow.color)}">उद्या: ${b.tomorrow.label}</span>
         </div>
       </div>`).join('');
-
     let html = Object.keys(grouped).map(br => `
       <div class="board-branch-card">
         <div class="board-branch-hdr"><span>${br.toUpperCase()}</span><span>${grouped[br].length} Staff</span></div>
         ${renderRows(grouped[br])}
       </div>`).join('');
-
     if (mgmt.length && activeBranchFilter === 'All') {
       html += `<div class="board-branch-card"><div class="board-branch-hdr" style="background:#475569;"><span>MANAGEMENT</span><span>${mgmt.length}</span></div>${renderRows(mgmt)}</div>`;
     }
@@ -852,7 +879,7 @@
       const done = [], pend = [];
       staff.forEach(e => {
         const p = todayLogs.find(l => l.empId === e.empId && (l.type || 'IN') === type);
-        if (p) done.push(`<div class="photo-card ${isPhotoRedAlert(p) ? 'red-alert' : ''}"><img src="${p.url}" onclick="openImgModal('${p.url}')"><div class="photo-meta"><b>${e.name}</b><br>${fmtTime(p.time)}<br><small style="color:#64748b;">${e.branch} • ${type==='IN'?'Check-in':'Check-out'}</small></div></div>`);
+        if (p) done.push(`<div class="photo-card ${isPhotoRedAlert(p) ? 'red-alert' : ''}"><img loading="lazy" src="${thumbUrl(p.url)}" onclick="openImgModal('${p.url}')"><div class="photo-meta"><b>${e.name}</b><br>${fmtTime(p.time)}<br><small style="color:#64748b;">${e.branch} • ${type==='IN'?'Check-in':'Check-out'}</small></div></div>`);
         else pend.push(`<span class="p-chip">${e.name}</span>`);
       });
       return (done.length ? `<div class="photo-grid">${done.join('')}</div>` : '<small style="color:#64748b;">अजून कोणाचाही फोटो आलेला नाही.</small>') +
@@ -862,7 +889,7 @@
     document.getElementById(outId).innerHTML = buildSection('OUT');
     if (oldId) {
       const oldLogs = (res.allSelfies || []).filter(l => l.date < isoDate).slice(0, 30);
-      document.getElementById(oldId).innerHTML = oldLogs.map(p => `<div class="photo-card ${isPhotoRedAlert(p) ? 'red-alert' : ''}"><img src="${p.url}" onclick="openImgModal('${p.url}')"><div class="photo-meta"><b>${p.name}</b><br>${fmtDate(p.date)} • ${p.type==='IN'?'In':'Out'} ${fmtTime(p.time)}</div></div>`).join('') || 'जुने फोटो नाहीत.';
+      document.getElementById(oldId).innerHTML = oldLogs.map(p => `<div class="photo-card ${isPhotoRedAlert(p) ? 'red-alert' : ''}"><img loading="lazy" src="${thumbUrl(p.url)}" onclick="openImgModal('${p.url}')"><div class="photo-meta"><b>${p.name}</b><br>${fmtDate(p.date)} • ${p.type==='IN'?'In':'Out'} ${fmtTime(p.time)}</div></div>`).join('') || 'जुने फोटो नाहीत.';
     }
   }
 
@@ -1063,12 +1090,12 @@
     function pairHtml(dateIso, label) {
       const dayLogs = (res.allSelfies || []).filter(l => l.date === dateIso);
       const pOut = dayLogs.find(l => l.type === 'OUT'), pIn = dayLogs.find(l => (l.type||'IN') === 'IN');
-      const card = (p, t) => p ? `<div class="photo-card"><img src="${p.url}" onclick="openImgModal('${p.url}')"><div class="photo-meta"><b>${t}</b><br>${fmtTime(p.time)}</div></div>` : `<div class="photo-card"><div style="height:105px;display:flex;align-items:center;justify-content:center;background:#f1f5f9;color:#64748b;font-weight:700;">${t}: Pending</div></div>`;
+      const card = (p, t) => p ? `<div class="photo-card"><img loading="lazy" src="${thumbUrl(p.url)}" onclick="openImgModal('${p.url}')"><div class="photo-meta"><b>${t}</b><br>${fmtTime(p.time)}</div></div>` : `<div class="photo-card"><div style="height:105px;display:flex;align-items:center;justify-content:center;background:#f1f5f9;color:#64748b;font-weight:700;">${t}: Pending</div></div>`;
       return `<div style="font-size:12px;font-weight:800;margin:6px 0;">${label} (${fmtDate(dateIso)})</div><div class="photo-pair">${card(pOut,'Check-out')}${card(pIn,'Check-in')}</div>`;
     }
     document.getElementById('staffRecentPhotos').innerHTML = pairHtml(isoDate,'आज') + pairHtml(yesterdayIso,'काल');
     const older = (res.allSelfies || []).filter(l => l.date < yesterdayIso);
-    document.getElementById('staffOldPhotos').innerHTML = older.map(p => `<div class="photo-card"><img src="${p.url}" onclick="openImgModal('${p.url}')"><div class="photo-meta">${fmtDate(p.date)}<br>${p.type==='IN'?'In':'Out'} ${fmtTime(p.time)}</div></div>`).join('') || 'जुने फोटो नाहीत.';
+    document.getElementById('staffOldPhotos').innerHTML = older.map(p => `<div class="photo-card"><img loading="lazy" src="${thumbUrl(p.url)}" onclick="openImgModal('${p.url}')"><div class="photo-meta">${fmtDate(p.date)}<br>${p.type==='IN'?'In':'Out'} ${fmtTime(p.time)}</div></div>`).join('') || 'जुने फोटो नाहीत.';
   }
 
   function openDayLog(day, dIso) {
