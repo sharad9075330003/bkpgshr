@@ -1091,7 +1091,7 @@
     }
   }
 
-  function renderTicksGeneric(cardId, boxId, list) {
+    function renderTicksGeneric(cardId, boxId, list) {
     const c = document.getElementById(cardId);
     if (!c) return;
     if (!list || !list.length) return c.classList.add('hidden');
@@ -1101,15 +1101,35 @@
         <b>${e.name}</b>
         ${e.askBranch ? `<select id="tb_${cardId}_${e.empId}" style="margin:6px 0;"><option>Main Branch</option><option>Post Road</option><option>Tembhurni</option></select>` : ''}
         <div class="appr-actions">
-          <button type="button" class="ok" onclick="tickAtt('${e.empId}','${e.name}','1',${e.askBranch},'tb_${cardId}_${e.empId}')">Present</button>
-          <button type="button" class="danger" onclick="tickAtt('${e.empId}','${e.name}','0',false,'')">Absent</button>
+          <button type="button" class="ok" onclick="tickAtt(this,'${cardId}','${boxId}','${e.empId}','${e.name}','1',${e.askBranch},'tb_${cardId}_${e.empId}')">Present</button>
+          <button type="button" class="danger" onclick="tickAtt(this,'${cardId}','${boxId}','${e.empId}','${e.name}','0',false,'')">Absent</button>
         </div>
       </div>`).join('');
   }
-  async function tickAtt(id, name, code, askBr, selId) {
+
+  function tickAtt(btn, cardId, boxId, id, name, code, askBr, selId) {
     const br = askBr && selId ? document.getElementById(selId).value : '';
-    const r = await apiCall({ action:'markTickAttendance', empId:id, name, dateStr:isoDate, code, workBranch:br }, 'सेव्ह होत आहे...');
-    alert(r.message); initAfterLogin(true);
+
+    // क्लिक करताच ते नाव आणि ऑप्शन लगेच लपवा
+    const cardEl = btn ? btn.closest('.appr-card') : null;
+    if (cardEl) cardEl.remove();
+
+    // सर्व नावे संपल्यास पूर्ण 'दैनिक हजेरी' बॉक्स लपवा
+    const boxEl = document.getElementById(boxId);
+    if (boxEl && boxEl.children.length === 0) {
+      document.getElementById(cardId).classList.add('hidden');
+    }
+
+    if (cache && Array.isArray(cache.pendingTicks)) {
+      cache.pendingTicks = cache.pendingTicks.filter(x => x.empId !== id);
+    }
+
+    // बॅकग्राउंडला silently सेव्ह करा (No loader, No alert, No refresh)
+    apiCall({ action:'markTickAttendance', empId:id, name, dateStr:isoDate, code, workBranch:br })
+      .then(r => {
+        if (!r || !r.success) console.error('Tick save failed:', name, r);
+      })
+      .catch(err => console.error('Tick save error:', err));
   }
 
   function renderWoGeneric(cardId, boxId, list) {
@@ -1126,11 +1146,23 @@
         </div>
       </div>`).join('');
   }
-  async function woDec(id, name, d) {
-    event?.target?.closest('.appr-card')?.remove();
-    const r = await apiCall({ action:'markWeekOffDecision', empId:id, name, dateStr:isoDate, decision:d });
-    alert(r.message); initAfterLogin(true);
+
+  function woDec(id, name, d) {
+    const cardEl = event?.target?.closest('.appr-card');
+    if (cardEl) {
+      const boxEl = cardEl.parentElement;
+      const parentCard = boxEl ? boxEl.closest('.card') : null;
+      cardEl.remove();
+      if (boxEl && boxEl.children.length === 0 && parentCard) parentCard.classList.add('hidden');
+    }
+    if (cache && Array.isArray(cache.pendingWeekOffs)) {
+      cache.pendingWeekOffs = cache.pendingWeekOffs.filter(x => x.empId !== id);
+    }
+    // बॅकग्राउंडला silently सेव्ह करा (No loader, No alert, No refresh)
+    apiCall({ action:'markWeekOffDecision', empId:id, name, dateStr:isoDate, decision:d })
+      .catch(err => console.error('WO save error:', err));
   }
+
 
   function renderApprovalsGeneric(carId, eoId, leaveId, permId, fineId, res, role) {
     document.getElementById(carId).innerHTML = (res.carVerifies || []).map(c => `
