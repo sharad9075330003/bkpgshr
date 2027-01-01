@@ -2315,6 +2315,22 @@ const allCollapsed = Object.keys(grouped).concat(mgmt.length && activeBranchFilt
   async function openConflictPopup() {
     const f = document.getElementById('reqFromDate').value, t = document.getElementById('reqToDate').value || f, reason = document.getElementById('reqLeaveReason').value.trim();
     if (!f || !reason) return alert('तारीख आणि कारण लिहा!');
+
+    // निवडलेल्या तारखांमध्ये Week Off आहे का ते तपासा
+    if (currentUser && currentUser.weekOff) {
+      let dCur = new Date(f + 'T00:00:00');
+      const dEnd = new Date(t + 'T00:00:00');
+      const myWo = String(currentUser.weekOff).trim().toLowerCase();
+      while (dCur <= dEnd) {
+        const dayName = dCur.toLocaleDateString('en-US', { weekday: 'long' }).toLowerCase();
+        if (dayName === myWo) {
+          const woIso = `${dCur.getFullYear()}-${String(dCur.getMonth()+1).padStart(2,'0')}-${String(dCur.getDate()).padStart(2,'0')}`;
+          return alert(`दि. ${fmtDateWithDay(woIso)} रोजी तुमचा Week Off आहे!\nWeek Off च्या दिवशी Leave Apply करता येत नाही.`);
+        }
+        dCur.setDate(dCur.getDate() + 1);
+      }
+    }
+    
     const res = await apiCall({ action:'checkLeaveConflicts', branch:currentUser.branch, fromDate:f, toDate:t, empId:currentUser.empId }, 'तपासत आहे...');
     document.getElementById('conflictDetails').innerHTML = (res.data || []).map(c => {
       const opts = `<option value="None|None">-- कोणीही नाही --</option>` + (c.weekOffStaff || []).map(o =>
