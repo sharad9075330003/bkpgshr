@@ -1713,13 +1713,24 @@ const allCollapsed = Object.keys(grouped).concat(mgmt.length && activeBranchFilt
     const staff = (res.activeEmps || []).filter(e => e.role === 'Staff' && !isNoSelfieStaff(e.name) && (activeBranchFilter === 'All' || e.branch === activeBranchFilter));
     const todayLogs = (res.allSelfies || []).filter(l => l.date === isoDate);
 
-    function buildSection(type) {
+        function buildSection(type) {
       const done = [], pend = [];
+      const todayDayName = new Date().toLocaleDateString('en-US', { weekday: 'long' }).toLowerCase();
+
       staff.forEach(e => {
         const p = todayLogs.find(l => l.empId === e.empId && (l.type || 'IN') === type);
+        const boardRow = (res.dailyBoard || []).find(b => b.empId === e.empId);
+        const isWeekOffToday = String(e.weekOff || '').trim().toLowerCase() === todayDayName || (boardRow && boardRow.today && boardRow.today.code === 'W');
+
         if (p) {
           const cls = type === 'IN' ? getPhotoColorClass(p) : '';
           done.push(`<div class="photo-card ${cls}"><img loading="lazy" src="${thumbUrl(p.url)}" onclick="openImgModal('${p.url}')"><div class="photo-meta"><b>${e.name}</b><br>${fmtTime(p.time)}${type==='IN'?getPhotoFineText(p):''}<br><small style="color:#64748b;">${e.branch}</small></div></div>`);
+        } else if (isWeekOffToday) {
+          done.push(`<div class="photo-card" style="border:2px solid #eab308;background:#fef9c3;display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:145px;padding:8px;">
+            <div style="font-size:20px;margin-bottom:4px;">🌴</div>
+            <div style="font-size:12px;font-weight:800;color:#854d0e;">Week Off</div>
+            <div class="photo-meta"><b>${e.name}</b><br><small style="color:#92400e;">${e.branch}</small></div>
+          </div>`);
         } else {
           if (type === 'IN') {
             pend.push(`<span class="p-chip" style="display:inline-flex;align-items:center;gap:5px;padding:4px 8px;">
@@ -1734,6 +1745,8 @@ const allCollapsed = Object.keys(grouped).concat(mgmt.length && activeBranchFilt
       });
       return (done.length ? `<div class="photo-grid">${done.join('')}</div>` : '<small style="color:#64748b;">अजून कोणाचाही फोटो आलेला नाही.</small>') +
         (pend.length ? `<div style="margin-top:8px;font-size:11px;font-weight:700;color:#64748b;">Pending (${pend.length}):</div><div class="pending-chips">${pend.join('')}</div>` : '');
+    }
+
     }
     document.getElementById(inId).innerHTML = buildSection('IN');
     document.getElementById(outId).innerHTML = buildSection('OUT');
