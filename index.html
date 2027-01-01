@@ -407,7 +407,12 @@
       </div>
     </div>
 
-    
+        <div id="todayWoEnjoyCard" class="card hidden" style="border:2px solid #16a34a; background:#f0fdf4; text-align:center;">
+      <h3 style="justify-content:center; color:#166534;">Enjoy your day! 🎉</h3>
+      <p style="font-size:12.5px; color:#334155; margin:4px 0 10px;">आज तुमचा Week Off आहे. निवांत विश्रांती घ्या!</p>
+      <button type="button" class="sec" onclick="document.getElementById('todayWoEnjoyCard').classList.add('hidden')">Close</button>
+    </div>
+
     <!-- Point 11: Tomorrow Week Off Planning Card -->
     <div id="tomorrowWoCard" class="card hidden" style="border:2px solid #f59e0b; background:#fffbeb;">
       <h3 style="color:#92400e;">उद्या तुमचा Week Off आहे — तुम्ही उद्या काय करणार?</h3>
@@ -557,6 +562,7 @@
 <!-- ================= MANAGER / HR VIEW ================= -->
 <div id="managerView" class="container hidden">
   <div id="mgrTabBoard">
+    <div id="mgrLateTodayBox" class="card hidden" style="border:1.5px solid #f59e0b;background:#fffbeb;padding:10px 12px;"></div>
     <div id="mgrKpiRow" class="kpi-grid"></div>
     <div id="mgrAlertsBox"></div>
     <div class="filter-pills" id="mgrBoardPills">
@@ -591,6 +597,17 @@
         <button type="button" class="sec" id="btnMgrOldOut" onclick="switchOldPhotoTab('mgr','OUT')">Check-out Photos</button>
       </div>
       <div id="mgrOldPhotos" class="photo-grid"></div>
+    </div>
+  </div>
+  <div id="mgrTabSummary" class="hidden">
+    <div class="card">
+      <h3>आजचे दंड व Summary</h3>
+      <div class="date-bar">
+        <input type="date" id="mgrSumDate" onchange="renderHrSummaryTab()">
+        <button type="button" class="ok" onclick="setSumDate(isoDate)">Today</button>
+        <button type="button" class="sec" onclick="setSumDate(yesterdayIso)">Yesterday</button>
+      </div>
+      <div id="mgrSumList"></div>
     </div>
   </div>
 
@@ -652,6 +669,10 @@
     <button type="button" class="nav-btn" data-tab="mgrTabPhotos" onclick="showMgrTab('mgrTabPhotos',this)">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><span>फोटो</span>
     </button>
+        <button type="button" class="nav-btn" data-tab="mgrTabSummary" onclick="showMgrTab('mgrTabSummary',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg><span>Summary</span>
+    </button>
+
     <button type="button" class="nav-btn" data-tab="mgrTabApprovals" onclick="showMgrTab('mgrTabApprovals',this)">
       <span id="mgrApprBadge" class="nav-badge hidden">0</span>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span>Approval</span>
@@ -831,12 +852,14 @@
     const wrap = document.getElementById('festivalBannerWrap');
     const txt = document.getElementById('festivalBannerText');
     if (!wrap || !txt) return;
+    if (!currentUser) { wrap.classList.add('hidden'); return; }
     const msg = FESTIVALS_2027[isoDate];
     if (msg && localStorage.getItem('gs_fest_closed_' + isoDate) !== '1') {
       txt.innerText = msg;
       wrap.classList.remove('hidden');
     } else wrap.classList.add('hidden');
   }
+
   function dismissFestivalBanner() {
     localStorage.setItem('gs_fest_closed_' + isoDate, '1');
     document.getElementById('festivalBannerWrap').classList.add('hidden');
@@ -1018,15 +1041,60 @@
     localStorage.setItem('gs_tab_Staff',id);
     if (id === 'stTabHome' && currentUser) initAfterLogin(true);
   }
-  function showMgrTab(id, btn) {
-    ['mgrTabBoard','mgrTabPhotos','mgrTabApprovals','mgrTabFine'].forEach(t=>document.getElementById(t).classList.add('hidden'));
+    function showMgrTab(id, btn) {
+    ['mgrTabBoard','mgrTabPhotos','mgrTabSummary','mgrTabApprovals','mgrTabFine'].forEach(t => {
+      const el = document.getElementById(t);
+      if (el) el.classList.add('hidden');
+    });
     document.getElementById(id).classList.remove('hidden');
-    document.querySelectorAll('#managerView .nav-btn').forEach(b=>b.classList.remove('active'));
-    if(btn) btn.classList.add('active');
-    localStorage.setItem('gs_tab_Manager',id);
+    document.querySelectorAll('#managerView .nav-btn').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    localStorage.setItem('gs_tab_Manager', id);
+    if (id === 'mgrTabSummary') {
+      const dEl = document.getElementById('mgrSumDate');
+      if (dEl && !dEl.value) dEl.value = isoDate;
+      renderHrSummaryTab();
+    }
     if (id === 'mgrTabFine' && cache && !reportsRendered.mgr) { renderAllReportsFor('mgr', cache); reportsRendered.mgr = true; }
     if (id === 'mgrTabBoard' && currentUser) initAfterLogin(true);
   }
+
+  function setSumDate(d) {
+    const el = document.getElementById('mgrSumDate');
+    if (el) el.value = d;
+    renderHrSummaryTab();
+  }
+
+  function renderHrSummaryTab() {
+    const box = document.getElementById('mgrSumList');
+    if (!box || !cache || !cache.monthData) return;
+    const selDate = document.getElementById('mgrSumDate')?.value || isoDate;
+    const items = [];
+    (cache.monthData.rows || []).forEach(r => {
+      (r.fineDetails || []).forEach(f => {
+        if (f.date === selDate) items.push({ empId: r.empId, name: r.name, branch: r.branch, amount: f.amount, reason: f.reason, date: f.date });
+      });
+    });
+    box.innerHTML = items.length
+      ? items.map(f => `
+        <div class="appr-card" style="border-left-color:#dc2626;">
+          <div class="appr-head"><span>${f.name} (${f.branch})</span><span class="badge badge-red">₹${f.amount}</span></div>
+          <div class="appr-meta">दि. ${fmtDate(f.date)} • कारण: ${f.reason || '-'}</div>
+          <button type="button" class="ok" style="width:100%;" onclick="actRemoveFine('${f.empId}','${f.name}','${f.date}')">Remove Fine (दंड काढा)</button>
+        </div>`).join('')
+      : `<small style="color:#64748b;">दि. ${fmtDate(selDate)} रोजी कोणताही दंड लागलेला नाही.</small>`;
+  }
+
+  function renderLateTodayBox(res) {
+    const box = document.getElementById('mgrLateTodayBox');
+    if (!box) return;
+    const lateToday = (res.lateLogs || []).filter(l => l.date === isoDate);
+    if (!lateToday.length) { box.classList.add('hidden'); return; }
+    box.classList.remove('hidden');
+    box.innerHTML = `<div style="font-size:12px;font-weight:800;color:#92400e;margin-bottom:4px;">⏰ आज उशीर होईल (${lateToday.length}):</div>` +
+      lateToday.map(l => `<span class="badge badge-yellow" style="margin:2px;">${l.name} (${l.remainingRatio || '0/2'})</span>`).join('');
+  }
+
   function showAdminTab(id, btn) {
     ['adTabGrid','adTabPhotos','adTabLeaves','adTabEmp'].forEach(t=>document.getElementById(t).classList.add('hidden'));
     document.getElementById(id).classList.remove('hidden');
@@ -1064,7 +1132,6 @@
     const saved = localStorage.getItem('gs_user_session');
     if (saved) { currentUser = JSON.parse(saved); updateGreetingHeader(); initAfterLogin(false); }
     onLeaveDateChange();
-    checkFestivalBanner();
   });
 
   // Point 18: Silent Background Sync when app returns to foreground
@@ -1476,6 +1543,8 @@
       renderKPIs('mgrKpiRow', res.dailyBoard);
       renderManagerAlerts('mgrAlertsBox', res);
       renderBoard('mgrBoardTable', res.dailyBoard);
+            renderLateTodayBox(res);
+
       renderHRPhotoGrids('mgrInGrid', 'mgrOutGrid', 'mgrOldPhotos', res, 'mgr');
       renderTicksGeneric('mgrTickCard', 'mgrTickBox', res.pendingTicks);
       renderWoGeneric('mgrWeekOffCard', 'mgrWeekOffBox', res.pendingWeekOffs);
@@ -1800,9 +1869,7 @@ const allCollapsed = Object.keys(grouped).concat(mgmt.length && activeBranchFilt
       openCameraNow('IN');
     }
   }
-
-  async function saveTomorrowWoDecision(decision, continueCheckout) {
-      function populateNextWeekOffDropdown() {
+  function populateNextWeekOffDropdown() {
     const sel = document.getElementById('advWoDate');
     if (!sel || !currentUser || !currentUser.weekOff) return;
     const dt = new Date();
@@ -1819,20 +1886,20 @@ const allCollapsed = Object.keys(grouped).concat(mgmt.length && activeBranchFilt
     sel.innerHTML = html;
   }
 
-    async function submitAdvanceWo(decision) {
+  async function submitAdvanceWo(decision) {
     const r = await apiCall({ action:'submitWeekOffWork', empId:currentUser.empId, name:currentUser.name, branch:currentUser.branch, decision }, 'नोंद सेव्ह होत आहे...');
     alert(r.message);
     initAfterLogin(true);
   }
 
+  async function saveTomorrowWoDecision(decision, continueCheckout) {
     const r = await apiCall({ action:'submitWeekOffWork', empId:currentUser.empId, name:currentUser.name, branch:currentUser.branch, decision }, 'सेव्ह होत आहे...');
-  if (cache) setupStaffUI(cache);
+    if (cache) setupStaffUI(cache);
     document.getElementById('woDecisionModal').classList.add('hidden');
     const st = document.getElementById('tomorrowWoStatus');
     if (st) st.innerText = decision === 'COMING' ? 'तुमचा निर्णय: कामावर येणार आहे (WO ला येणार)' : 'तुमचा निर्णय: Week Off घेणार आहे';
-    if (continueCheckout) {
-      openCameraNow('OUT');
-    } else alert(r.message);
+    if (continueCheckout) openCameraNow('OUT');
+    else alert(r.message);
   }
 
   function setTodayWoChoice(choice) {
@@ -1840,21 +1907,19 @@ const allCollapsed = Object.keys(grouped).concat(mgmt.length && activeBranchFilt
     if (cache) setupStaffUI(cache);
   }
 
-  
   function setupStaffUI(res) {
     renderBranchNotices(res.notices);
-    const inDone = res.todaySelfie && res.todaySelfie.uploaded;
-    const outDone = res.todayCheckout && res.todayCheckout.uploaded;
-    // चेक-आउट विसरला: रात्री 9:00 ते 11:00 (1260 ते 1380 मिनिटे) फक्त Check-in झाले असेल पण Check-out नसेल तर
-const missedOutBtn = document.getElementById('drBtnStaffMissedOut');
-if (missedOutBtn) {
-  const showMissedOut = inDone && !outDone && nowMins >= 1260 && nowMins <= 1380;
-  missedOutBtn.classList.toggle('hidden', !showMissedOut);
-}
-
     const hr = new Date().getHours();
     const nowMins = hr * 60 + new Date().getMinutes();
+    const inDone = res.todaySelfie && res.todaySelfie.uploaded;
+    const outDone = res.todayCheckout && res.todayCheckout.uploaded;
+    const missedOutBtn = document.getElementById('drBtnStaffMissedOut');
+    if (missedOutBtn) {
+      const showMissedOut = inDone && !outDone && nowMins >= 1260 && nowMins <= 1380;
+      missedOutBtn.classList.toggle('hidden', !showMissedOut);
+    }
     const hasApprovedPerm = res.todayPerm && res.todayPerm.status === 'Approved';
+
 
     // रात्री १२ नंतर तारीख बदलली की 'आजचा' Week Off अचूक चेक करा
     const nowDt = new Date();
@@ -2295,7 +2360,19 @@ if (missedOutBtn) {
   }
   async function saveCat(id) { const r = await apiCall({ action:'updateEmpDetails', empId:id, category:document.getElementById('cat_'+id).value }, 'सेव्ह होत आहे...'); alert(r.message); initAfterLogin(true); }
 
-  async function sendLateInfo() { const r = await apiCall({ action:'submitLate', empId:currentUser.empId, name:currentUser.name }, 'नोंद होत आहे...'); alert(r.message); initAfterLogin(true); }
+  async function sendLateInfo() {
+    document.getElementById('lateCard').classList.add('hidden');
+    const b = document.getElementById('lateStatusBadge');
+    const used = (cache && cache.uCountThisMonth) ? cache.uCountThisMonth : 0;
+    const rem = Math.max(0, 2 - (used + 1));
+    b.classList.remove('hidden');
+    b.innerText = `⏰ तुम्ही आज उशीर होईल असे सांगितले आहे. (${rem}/2)`;
+    startBgSync('Saving...');
+    apiCall({ action:'submitLate', empId:currentUser.empId, name:currentUser.name })
+      .then(() => scheduleQuietSync(2500))
+      .finally(() => stopBgSync());
+  }
+
   async function submitWoWork() { const r = await apiCall({ action:'submitWeekOffWork', empId:currentUser.empId, name:currentUser.name, branch:currentUser.branch, decision:'COMING' }, 'सेव्ह होत आहे...'); alert(r.message); initAfterLogin(true); }
   async function submitGrievance() { const r = await apiCall({ action:'submitGrievance', empId:currentUser.empId, name:currentUser.name, branch:currentUser.branch, subject:document.getElementById('grievSub').value, message:document.getElementById('grievMsg').value }, 'पाठवत आहे...'); alert(r.message); initAfterLogin(true); }
   async function saveProfile() { const r = await apiCall({ action:'updateProfile', empId:currentUser.empId, newPin:document.getElementById('profNewPin').value, dob:document.getElementById('profDob').value }, 'सेव्ह होत आहे...'); alert(r.message); initAfterLogin(true); }
