@@ -1720,7 +1720,17 @@ const allCollapsed = Object.keys(grouped).concat(mgmt.length && activeBranchFilt
         if (p) {
           const cls = type === 'IN' ? getPhotoColorClass(p) : '';
           done.push(`<div class="photo-card ${cls}"><img loading="lazy" src="${thumbUrl(p.url)}" onclick="openImgModal('${p.url}')"><div class="photo-meta"><b>${e.name}</b><br>${fmtTime(p.time)}${type==='IN'?getPhotoFineText(p):''}<br><small style="color:#64748b;">${e.branch}</small></div></div>`);
-        } else pend.push(`<span class="p-chip">${e.name}</span>`);
+        } else {
+          if (type === 'IN') {
+            pend.push(`<span class="p-chip" style="display:inline-flex;align-items:center;gap:5px;padding:4px 8px;">
+              ${e.name}
+              <button type="button" class="danger" style="min-height:22px;padding:2px 6px;font-size:10px;border-radius:6px;box-shadow:none;" onclick="markPendingPhotoStatus(this,'${e.empId}','${e.name}','200')">₹200</button>
+              <button type="button" class="sec" style="min-height:22px;padding:2px 6px;font-size:10px;border-radius:6px;box-shadow:none;background:#f97316;" onclick="markPendingPhotoStatus(this,'${e.empId}','${e.name}','0')">Leave</button>
+            </span>`);
+          } else {
+            pend.push(`<span class="p-chip">${e.name}</span>`);
+          }
+        }
       });
       return (done.length ? `<div class="photo-grid">${done.join('')}</div>` : '<small style="color:#64748b;">अजून कोणाचाही फोटो आलेला नाही.</small>') +
         (pend.length ? `<div style="margin-top:8px;font-size:11px;font-weight:700;color:#64748b;">Pending (${pend.length}):</div><div class="pending-chips">${pend.join('')}</div>` : '');
@@ -1772,6 +1782,30 @@ const allCollapsed = Object.keys(grouped).concat(mgmt.length && activeBranchFilt
     if (boxEl && boxEl.children.length === 0) document.getElementById(cardId).classList.add('hidden');
     if (cache && Array.isArray(cache.pendingTicks)) cache.pendingTicks = cache.pendingTicks.filter(x => x.empId !== id);
     startBgSync('Saving...'); apiCall({ action:'markTickAttendance', empId:id, name, dateStr:isoDate, code, workBranch:br }).then(() => scheduleQuietSync(2500)).catch(err => console.error(err)).finally(() => stopBgSync());
+  }
+  async function markPendingPhotoStatus(btn, empId, name, code) {
+    const label = code === '200' ? '₹200 Fine (Absent)' : 'Leave (₹0 दंड)';
+    if (!confirm(`${name} यांना आजचे ${label} mark करायचे का?`)) return;
+    if (btn) btn.closest('.p-chip')?.remove();
+    startBgSync('Saving...');
+    try {
+      const r = await apiCall({
+        action: 'markTickAttendance',
+        empId: empId,
+        name: name,
+        dateStr: isoDate,
+        code: code,
+        workBranch: ''
+      });
+      if (r && r.success) {
+        alert(`${name} यांना आजचे ${label} mark केले!`);
+        scheduleQuietSync(1500);
+      } else {
+        alert(r?.message || 'Error');
+      }
+    } finally {
+      stopBgSync();
+    }
   }
 
   function renderWoGeneric(cardId, boxId, list) {
