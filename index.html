@@ -2330,7 +2330,21 @@ const allCollapsed = Object.keys(grouped).concat(mgmt.length && activeBranchFilt
         dCur.setDate(dCur.getDate() + 1);
       }
     }
-    
+        // डुप्लिकेट किंवा ओव्हरलॅपिंग सुट्टी तपासा (Same Date / Overlapping Leave Check)
+    const myActiveLeaves = (cache?.leaves || []).filter(l => {
+      if (String(l.empId) !== String(currentUser.empId)) return false;
+      const st = String(l.finalStatus || '');
+      return !st.includes('Rejected') && st !== 'Cancelled';
+    });
+    const overlapLeave = myActiveLeaves.find(l => {
+      const exFrom = l.fromDate;
+      const exTo = l.toDate || l.fromDate;
+      return f <= exTo && t >= exFrom; // कोणतीही तारीख मॅच किंवा ओव्हरलॅप होत असल्यास
+    });
+    if (overlapLeave) {
+      return alert(`तुमची दि. ${fmtDate(overlapLeave.fromDate)} ते ${fmtDate(overlapLeave.toDate || overlapLeave.fromDate)} या कालावधीत आधीच सुट्टी (${overlapLeave.finalStatus}) नोंदवली आहे!\nत्याच किंवा ओव्हरलॅप होणाऱ्या तारखेसाठी पुन्हा Leave Apply करता येत नाही.`);
+    }
+
     const res = await apiCall({ action:'checkLeaveConflicts', branch:currentUser.branch, fromDate:f, toDate:t, empId:currentUser.empId }, 'तपासत आहे...');
     document.getElementById('conflictDetails').innerHTML = (res.data || []).map(c => {
       const opts = `<option value="None|None">-- कोणीही नाही --</option>` + (c.weekOffStaff || []).map(o =>
