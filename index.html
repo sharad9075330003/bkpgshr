@@ -1696,14 +1696,26 @@ const allCollapsed = Object.keys(grouped).concat(mgmt.length && activeBranchFilt
     document.getElementById(elId).innerHTML = html ? (barHtml + html) : '<div class="card">डेटा नाही.</div>';
   }
   // Point 2 & 14: Color Coding for Check-in Photos (Green=On Time, Red=Late+Fine, Purple=Late+Intimation)
+  function isFineRemovedForPhoto(p) {
+    if (!p || !cache || !cache.monthData || !cache.monthData.rows) return false;
+    const row = cache.monthData.rows.find(r => String(r.empId) === String(p.empId));
+    if (!row) return false;
+    const dy = Number(String(p.date || '').slice(8, 10));
+    const code = String((row.days && row.days[dy]) || '').trim();
+    return code === '1'; // HR ne fine kadhla ki code '1' (Present) hoto
+  }
+
   function getPhotoColorClass(p) {
     if (!p) return '';
+    if (isFineRemovedForPhoto(p)) return 'border-green'; // Fine remove zala ki Green border
     const st = String(p.status || '');
     if (st.includes('Ushir Hoil Free')) return 'border-purple';
     if (st.includes('Late')) return 'border-red';
     return 'border-green';
   }
+
   function getPhotoFineText(p) {
+    if (isFineRemovedForPhoto(p)) return ''; // Fine remove zala ki Fine text dakhavu naka
     const m = String(p?.status || '').match(/₹\d+/);
     return m ? `<br><span style="color:#dc2626;font-weight:800;">${m[0]} Fine</span>` : '';
   }
