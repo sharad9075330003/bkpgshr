@@ -1746,7 +1746,6 @@ const allCollapsed = Object.keys(grouped).concat(mgmt.length && activeBranchFilt
       return (done.length ? `<div class="photo-grid">${done.join('')}</div>` : '<small style="color:#64748b;">अजून कोणाचाही फोटो आलेला नाही.</small>') +
         (pend.length ? `<div style="margin-top:8px;font-size:11px;font-weight:700;color:#64748b;">Pending (${pend.length}):</div><div class="pending-chips">${pend.join('')}</div>` : '');
     }
-
   
     document.getElementById(inId).innerHTML = buildSection('IN');
     document.getElementById(outId).innerHTML = buildSection('OUT');
