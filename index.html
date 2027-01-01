@@ -526,6 +526,12 @@
     <div class="card"><h3>माझ्या Backup ड्युटी</h3><div id="myBackupDutiesList"></div></div>
   </div>
 
+      <div class="card">
+      <h3>माझी साक्षीदार हिस्टरी (Photo Witness Report)</h3>
+      <div id="myWitnessHistoryList"></div>
+    </div>
+
+
   <div id="stTabGriev" class="hidden">
     <div class="card"><h3>Grievance (तक्रार)</h3><input type="text" id="grievSub" placeholder="विषय" style="margin-bottom:8px;"><input type="text" id="grievMsg" placeholder="अडचण" style="margin-bottom:10px;"><button type="button" style="width:100%;" onclick="submitGrievance()">पाठवा</button></div>
     <div class="card"><h3>माझ्या तक्रारी व Manager चे उत्तर</h3><div id="staffGrievList"></div></div>
@@ -2066,6 +2072,22 @@ const allCollapsed = Object.keys(grouped).concat(mgmt.length && activeBranchFilt
     document.getElementById('myBackupDutiesList').innerHTML = myDuties.length
       ? myDuties.map(({l,p}) => `<div class="appr-card"><div class="appr-head"><span>${fmtDate(p.date||l.fromDate)}</span><span class="badge ${p.status==='Yes'?'badge-green':(p.status==='No'?'badge-red':(p.status==='LeaveCancelled'?'badge-gray':'badge-yellow'))}">${p.status==='LeaveCancelled'?'Cancel':p.status}</span></div><div class="appr-meta">कोणाच्या जागी: <b>${l.name}</b> (${l.branch})<br>कारण: ${l.reason}</div></div>`).join('')
       : '<small style="color:#64748b;">सध्या तुमच्यावर कोणतीही Backup ड्युटी नाही.</small>';
+        const myWitHist = (res.perms || []).filter(p => String(p.witnessEmpId || '').trim().toUpperCase() === myIdClean && String(p.witnessReply || 'Pending').trim().toLowerCase() !== 'pending');
+    const witBox = document.getElementById('myWitnessHistoryList');
+    if (witBox) {
+      witBox.innerHTML = myWitHist.length
+        ? myWitHist.map(p => `
+          <div class="appr-card">
+            <div class="appr-head">
+              <span>${p.name} (${p.branch})</span>
+              <span class="badge ${p.witnessReply==='Yes'?'badge-green':'badge-red'}">${p.witnessReply==='Yes'?'हो, वेळेवर आला':'नाही'}</span>
+            </div>
+            <div class="appr-meta">दि. ${fmtDate(p.date)}${p.reason?`<br>कारण: ${p.reason}`:''}<br>HR Status: <b>${p.status}</b></div>
+          </div>`).join('')
+        : '<small style="color:#64748b;">अजून कोणतीही साक्षीदार नोंद नाही.</small>';
+    }
+
+    
 
     if (res.monthData?.rows?.length) {
       const r = res.monthData.rows[0];
